@@ -8,19 +8,19 @@
 #define PLUGIN_NAME "[LR] Module - ExStats Maps"
 #define PLUGIN_AUTHOR "RoadSide Romeo"
 
-int				g_iAccountID[MAXPLAYERS+1],
-				g_iMapCount_Play[MAXPLAYERS+1],
-				g_iMapCount_Kills[MAXPLAYERS+1],
-				g_iMapCount_Deaths[MAXPLAYERS+1],
-				g_iMapCount_RoundsOverall[MAXPLAYERS+1],
-				g_iMapCount_Round[MAXPLAYERS+1][2],
-				g_iMapCount_Time[MAXPLAYERS+1],
-				g_iMapCount_BPlanted[MAXPLAYERS+1],
-				g_iMapCount_BDefused[MAXPLAYERS+1],
-				g_iMapCount_HRescued[MAXPLAYERS+1],
-				g_iMapCount_HKilled[MAXPLAYERS+1];
-bool				g_bPlayerActive[MAXPLAYERS+1];
-char				g_sTableName[96],
+int				g_iAccountID[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_Play[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_Kills[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_Deaths[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_RoundsOverall[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_Round[MAXPLAYERS + 1][2],
+				g_iMapCount_Time[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_BPlanted[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_BDefused[MAXPLAYERS + 1]  = {0, ...},
+				g_iMapCount_HRescued[MAXPLAYERS + 1] = {0, ...},
+				g_iMapCount_HKilled[MAXPLAYERS + 1] = {0, ...};
+bool			g_bPlayerActive[MAXPLAYERS + 1] = {false, ...};
+char			g_sTableName[96],
 				g_sPluginTitle[64],
 				g_sCurrentNameMap[128];
 static const char	g_sCreateTable[] = "CREATE TABLE IF NOT EXISTS `%s_maps` (`steam` varchar(32) NOT NULL default '', `name_map` varchar(128) NOT NULL default '', `countplays` int NOT NULL DEFAULT 0, `kills` int NOT NULL DEFAULT 0, `deaths` int NOT NULL DEFAULT 0, `rounds_overall` int NOT NULL DEFAULT 0, `rounds_ct` int NOT NULL DEFAULT 0, `rounds_t` int NOT NULL DEFAULT 0, `bomb_planted` int NOT NULL DEFAULT 0, `bomb_defused` int NOT NULL DEFAULT 0, `hostage_rescued` int NOT NULL DEFAULT 0, `hostage_killed` int NOT NULL DEFAULT 0, `playtime` int NOT NULL DEFAULT 0, PRIMARY KEY (`steam`, `name_map`))%s";
@@ -71,7 +71,7 @@ public void LR_OnCoreIsReady()
 	g_hDatabase.Query(SQL_CreateTable, sQuery, 0, DBPrio_High);
 }
 
-public void SQL_CreateTable(Database db, DBResultSet dbRs, const char[] sError, int iData)
+void SQL_CreateTable(Database db, DBResultSet dbRs, const char[] sError, int iData)
 {
 	if(!dbRs)
 	{
@@ -107,7 +107,7 @@ public void OnMapStart()
 	}
 }
 
-public Action TimerMap(Handle hTimer)
+Action TimerMap(Handle hTimer)
 {
 	if(LR_CheckCountPlayers())
 	{
@@ -119,9 +119,10 @@ public Action TimerMap(Handle hTimer)
 			}
 		}
 	}
+	return Plugin_Continue;
 }
 
-public void Hooks(Handle hEvent, char[] sEvName, bool bDontBroadcast)
+void Hooks(Event hEvent, char[] sEvName, bool bDontBroadcast)
 {
 	if(LR_CheckCountPlayers())
 	{
@@ -129,8 +130,8 @@ public void Hooks(Handle hEvent, char[] sEvName, bool bDontBroadcast)
 		{
 			case 'p':
 			{
-				int iAttacker = GetClientOfUserId(GetEventInt(hEvent, "attacker"));
-				int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
+				int iAttacker = GetClientOfUserId(hEvent.GetInt("attacker"));
+				int iClient = GetClientOfUserId(hEvent.GetInt("userid"));
 
 				if(iAttacker && iClient && IsClientInGame(iClient) && IsClientInGame(iAttacker))
 				{
@@ -141,7 +142,7 @@ public void Hooks(Handle hEvent, char[] sEvName, bool bDontBroadcast)
 
 			case 'r':
 			{
-				int iWinnerTeam = GetEventInt(hEvent, "winner");
+				int iWinnerTeam = hEvent.GetInt("winner");
 				for(int iClient = MaxClients + 1; --iClient;)
 				{
 					if(IsClientInGame(iClient) && g_bPlayerActive[iClient])
@@ -162,7 +163,7 @@ public void Hooks(Handle hEvent, char[] sEvName, bool bDontBroadcast)
 
 			case 'b':
 			{
-				int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
+				int iClient = GetClientOfUserId(hEvent.GetInt("userid"));
 				if(iClient)
 				{
 					switch(sEvName[6])
@@ -175,7 +176,7 @@ public void Hooks(Handle hEvent, char[] sEvName, bool bDontBroadcast)
 
 			case 'h':
 			{
-				int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
+				int iClient = GetClientOfUserId(hEvent.GetInt("userid"));
 				if(iClient)
 				{
 					switch(sEvName[8])
@@ -253,7 +254,7 @@ void MapTOP(int iClient)
 	hMenu.Display(iClient, MENU_TIME_FOREVER);
 }
 
-public int MapTOPHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot) 
+int MapTOPHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot) 
 {
 	switch(mAction)
 	{
@@ -267,6 +268,7 @@ public int MapTOPHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot)
 		}
 		case MenuAction_Select: MapTOPCall(iClient, iSlot);
 	}
+	return 0;
 }
 
 void MapTOPCall(int iClient, int iMode)
@@ -286,7 +288,7 @@ void MapTOPCall(int iClient, int iMode)
 	}
 }
 
-public void SQL_MapTOPCall(Database db, DBResultSet dbRs, const char[] sError, int iData)
+void SQL_MapTOPCall(Database db, DBResultSet dbRs, const char[] sError, int iData)
 {
 	if(!dbRs)
 	{
@@ -322,13 +324,14 @@ public void SQL_MapTOPCall(Database db, DBResultSet dbRs, const char[] sError, i
 	}
 }
 
-public int SQL_MapTOPCallHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot)
+int SQL_MapTOPCallHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot)
 {
 	switch(mAction)
 	{
 		case MenuAction_End: delete hMenu;
 		case MenuAction_Select: MapTOP(iClient);
 	}
+	return 0;
 }
 
 void MapsStats(int iClient)
@@ -358,13 +361,14 @@ void MapsStats(int iClient)
 	hMenu.Display(iClient, MENU_TIME_FOREVER);
 }
 
-public int MapsStatsHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot) 
+int MapsStatsHandler(Menu hMenu, MenuAction mAction, int iClient, int iSlot) 
 {
 	switch(mAction)
 	{
 		case MenuAction_End: delete hMenu;
 		case MenuAction_Select: LR_ShowMenu(iClient, LR_MyStatsSecondary);
 	}
+	return 0;
 }
 
 void LoadDataPlayer(int iClient, int iAccountID)
@@ -380,7 +384,7 @@ void LoadDataPlayer(int iClient, int iAccountID)
 	}
 }
 
-public void SQL_LoadDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
+void SQL_LoadDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
 {
 	if(!dbRs)
 	{
@@ -415,7 +419,7 @@ public void SQL_LoadDataPlayer(Database db, DBResultSet dbRs, const char[] sErro
 	}
 }
 
-public void SQL_CreateDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
+void SQL_CreateDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
 {
 	if(!dbRs)
 	{
@@ -451,7 +455,7 @@ void SaveDataPlayer(int iClient)
 	}
 }
 
-public void SQL_SaveDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iCallback)
+void SQL_SaveDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iCallback)
 {
 	if(!dbRs)
 	{
@@ -470,7 +474,7 @@ void ResetDataPlayer(int iClient, int iAccountID)
 	}
 }
 
-public void SQL_ResetDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
+void SQL_ResetDataPlayer(Database db, DBResultSet dbRs, const char[] sError, int iUserID)
 {
 	if(!dbRs)
 	{
